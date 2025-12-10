@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Quiz Arena: 4 Mapel Lengkap</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Indie+Flower&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* --- 1. DESIGN SYSTEM --- */
+        :root {
+            --bg-dark: #0f172a;
+            --bg-card: rgba(30, 41, 59, 0.85);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --accent: #6366f1; 
+            --text-light: #f8fafc;
+            --p1: #ef4444; --p2: #3b82f6; --p3: #10b981; --p4: #f59e0b;
+        }
+
+        * { box-sizing: border-box; user-select: none; }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--bg-dark);
+            background-image: 
+                radial-gradient(at 0% 0%, hsla(253,16%,7%,1) 0, transparent 50%), 
+                radial-gradient(at 50% 0%, hsla(225,39%,30%,1) 0, transparent 50%), 
+                radial-gradient(at 100% 0%, hsla(339,49%,30%,1) 0, transparent 50%);
+            color: var(--text-light);
+            margin: 0; height: 100vh; overflow: hidden;
+            display: flex; flex-direction: column;
+        }
+
+        /* --- UI UTILITIES --- */
+        .float-btn-left {
+            position: fixed; bottom: 20px; left: 20px; z-index: 1001;
+        }
+
+        .float-btn-container {
+            position: fixed; bottom: 20px; right: 20px; z-index: 1001;
+            display: flex; gap: 10px;
+        }
+
+        .icon-btn {
+            background: rgba(255,255,255,0.1);
+            border: 1px solid var(--glass-border);
+            color: white; width: 45px; height: 45px; border-radius: 50%;
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+            font-size: 1.2rem; transition: 0.3s; backdrop-filter: blur(5px);
+        }
+        .icon-btn:hover { background: var(--accent); transform: scale(1.1); }
+
+        .credit-footer {
+            position: absolute; bottom: 15px; width: 100%; text-align: center;
+            font-size: 1.2rem; color: rgba(255, 255, 255, 0.6); z-index: 20;
+            pointer-events: none; font-family: 'Indie Flower', cursive; 
+            letter-spacing: 1px; text-shadow: 0 2px 5px rgba(0,0,0,0.8);
+        }
+
+        /* --- SCREENS --- */
+        .screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            backdrop-filter: blur(15px); z-index: 10; padding: 20px;
+            transition: opacity 0.3s;
+        }
+        .hidden { display: none !important; }
+
+        .hero-title {
+            font-weight: 900; font-size: 2.5rem; margin: 0 0 10px 0;
+            background: linear-gradient(to right, #fff, #94a3b8);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            text-align: center;
+        }
+        .hero-tag { color: var(--accent); letter-spacing: 2px; font-weight: 700; margin-bottom: 5px; text-transform: uppercase; font-size: 0.9rem; }
+
+        /* GRID MENU */
+        .grid-container {
+            display: grid; grid-template-columns: repeat(2, 1fr); /* Ubah jadi 2 kolom rapi */
+            gap: 15px; width: 100%; max-width: 500px;
+        }
+
+        .card {
+            background: var(--bg-card); border: 1px solid var(--glass-border);
+            border-radius: 16px; padding: 20px; text-align: center;
+            cursor: pointer; transition: 0.3s; position: relative;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+        }
+        .card:hover { transform: translateY(-5px); border-color: var(--accent); box-shadow: 0 0 20px rgba(99, 102, 241, 0.3); }
+        .card i { font-size: 2rem; margin-bottom: 10px; color: var(--text-light); }
+        .card h3 { margin: 5px 0; font-size: 0.9rem; }
+        .card p { font-size: 0.7rem; color: #94a3b8; margin: 0; }
+
+        /* LEVEL BUTTONS */
+        .level-container { width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 10px; }
+        .level-btn {
+            width: 100%; padding: 15px; border-radius: 12px; border: none;
+            color: white; font-weight: bold; font-size: 1.1rem; cursor: pointer;
+            transition: transform 0.2s; text-align: left; position: relative; overflow: hidden;
+        }
+        .level-btn:active { transform: scale(0.98); }
+        .level-btn i { margin-right: 10px; }
+        
+        .btn-easy { background: linear-gradient(45deg, #2ecc71, #27ae60); }
+        .btn-med { background: linear-gradient(45deg, #f1c40f, #f39c12); }
+        .btn-hard { background: linear-gradient(45deg, #e74c3c, #c0392b); }
+
+        /* --- GAME INTERFACE --- */
+        #game-interface { display: none; flex-direction: column; height: 100%; }
+
+        .navbar {
+            height: 60px; display: flex; align-items: center; justify-content: space-between;
+            padding: 0 20px; background: rgba(15, 23, 42, 0.95); border-bottom: 1px solid var(--glass-border);
+        }
+
+        .arena-container {
+            flex: 1.5; margin: 10px; background: rgba(0,0,0,0.3); 
+            border: 1px solid var(--glass-border); border-radius: 20px;
+            overflow: hidden; display: none; position: relative;
+        }
+        .arena-container.active { display: flex; flex-direction: column; justify-content: space-evenly; }
+
+        /* VISUALS: GAME MODES */
+        #arena-pacu { background: radial-gradient(circle at bottom, #1e293b, #0f172a); }
+        .lane { position: relative; height: 25%; border-bottom: 1px solid rgba(255,255,255,0.05); display: flex; align-items: center; }
+        .finish-line { position: absolute; right: 20px; height: 100%; width: 4px; background: var(--accent); box-shadow: 0 0 15px var(--accent); z-index: 5; }
+        .racer { position: absolute; left: 0%; transition: left 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); z-index: 10; font-size: 1.8rem; color: white; display:flex; gap:10px; align-items:center; } 
+        .racer i { transform: rotate(90deg); filter: drop-shadow(0 0 5px currentColor); }
+
+        #arena-tambang { background: #000; align-items: center; justify-content: center; position: relative; }
+        .laser-left { position: absolute; left: 0; top: 0; bottom: 0; width: 50%; background: linear-gradient(90deg, rgba(59,130,246,0.5), rgba(59,130,246,0.1)); border-right: 4px solid #3b82f6; box-shadow: 0 0 20px #3b82f6; transition: width 0.5s ease-out; z-index: 1; }
+        .laser-right { position: absolute; right: 0; top: 0; bottom: 0; width: 50%; background: linear-gradient(-90deg, rgba(239,68,68,0.5), rgba(239,68,68,0.1)); border-left: 4px solid #ef4444; box-shadow: 0 0 20px #ef4444; transition: width 0.5s ease-out; z-index: 1; }
+        .clash-point { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 80px; height: 80px; background: white; border-radius: 50%; box-shadow: 0 0 50px white, 0 0 100px violet; display: flex; align-items: center; justify-content: center; font-size: 2rem; color: #0f172a; z-index: 10; transition: left 0.5s ease-out; }
+        .team-badge { position: absolute; top: 20px; font-weight: bold; font-size: 1.5rem; z-index: 5; opacity: 0.8; }
+        .tb-left { left: 20px; color: #3b82f6; }
+        .tb-right { right: 20px; color: #ef4444; }
+
+        #arena-battle { display: none; padding: 10px; gap: 10px; }
+        #arena-battle.active { display: grid; grid-template-columns: 1fr 1fr; }
+        .hex-base { background: rgba(255,255,255,0.05); border: 1px solid var(--glass-border); border-radius: 12px; position: relative; padding: 10px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+        .hp-bar { width: 100%; height: 6px; background: #333; margin-top: 10px; border-radius: 3px; }
+        .hp-fill { height: 100%; width: 100%; transition: width 0.3s; box-shadow: 0 0 10px currentColor; border-radius: 3px; }
+        .eliminated { opacity: 0.2; filter: grayscale(1); }
+
+        /* CONTROLS AREA */
+        .controls-wrapper {
+            flex: 1; background: var(--bg-card); border-top: 1px solid var(--glass-border);
+            padding: 15px; display: flex; flex-direction: column; border-radius: 20px 20px 0 0; z-index: 20;
+        }
+        
+        #q-display { display: none; }
+
+        .player-grid { display: flex; gap: 10px; height: 100%; overflow-x: auto; }
+        
+        .player-col { 
+            flex: 1; min-width: 80px; display: flex; flex-direction: column; gap: 5px; 
+            position: relative; 
+            border: 1px solid rgba(255,255,255,0.05);
+            border-radius: 10px; padding: 5px;
+            background: rgba(0,0,0,0.2);
+        }
+        
+        .p-badge { height: 4px; width: 30px; align-self: center; margin-bottom: 2px; border-radius: 2px; }
+
+        .local-question {
+            min-height: 40px; display: flex; align-items: center; justify-content: center;
+            text-align: center; font-size: 0.9rem; font-weight: bold; color: #fff;
+            margin-bottom: 5px; background: rgba(255,255,255,0.05); border-radius: 5px;
+            padding: 5px; line-height: 1.2;
+        }
+        
+        .btn-group { display: flex; flex-direction: column; gap: 5px; flex: 1; }
+        
+        .btn-opt {
+            flex: 1; background: rgba(255,255,255,0.05); border: 1px solid var(--glass-border);
+            border-radius: 8px; color: #cbd5e1; font-weight: 600; cursor: pointer; transition: 0.2s; font-size: 0.9rem;
+        }
+        .btn-opt:active { background: var(--accent); color: white; transform: scale(0.95); }
+        .btn-opt:disabled { opacity: 0.3; cursor: not-allowed; transform: none; }
+
+        .feedback-mini {
+            display: none; flex-direction: column; align-items: center; justify-content: center;
+            height: 100%; background: rgba(0,0,0,0.2); border-radius: 8px;
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .mini-emoji { font-size: 2.5rem; margin-bottom: 5px; }
+        .mini-text { font-size: 0.9rem; font-weight: bold; }
+
+        @keyframes popIn { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+        /* WINNER OVERLAY */
+        #win-layer {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(15, 23, 42, 0.95); z-index: 200; display: none;
+            align-items: center; justify-content: center; flex-direction: column;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="float-btn-left">
+        <button class="icon-btn" onclick="goHome()" title="Menu Utama"><i class="fa-solid fa-house"></i></button>
+    </div>
+
+    <div class="float-btn-container">
+        <button class="icon-btn" onclick="toggleFullscreen()" title="Fullscreen"><i class="fa-solid fa-expand"></i></button>
+    </div>
+
+    <div id="screen-subject" class="screen">
+        <div class="hero-tag">EDUKASI MULTIPLAYER</div>
+        <h1 class="hero-title">QUIZ ARENA</h1>
+        
+        <div class="grid-container">
+            <div class="card" onclick="selectSubject('informatika')">
+                <i class="fa-solid fa-microchip" style="color: #3b82f6;"></i>
+                <h3>INFORMATIKA</h3>
+                <p>Logika & Komputer</p>
+            </div>
+            <div class="card" onclick="selectSubject('matematika')">
+                <i class="fa-solid fa-calculator" style="color: #f59e0b;"></i>
+                <h3>MATEMATIKA</h3>
+                <p>Soal Berbeda</p>
+            </div>
+            <div class="card" onclick="selectSubject('bahasa')">
+                <i class="fa-solid fa-book-open" style="color: #ef4444;"></i>
+                <h3>B. INDONESIA</h3>
+                <p>Sinonim & Antonim</p>
+            </div>
+            <div class="card" onclick="selectSubject('inggris')">
+                <i class="fa-solid fa-earth-americas" style="color: #f59e0b;"></i>
+                <h3>B. INGGRIS</h3>
+                <p>Vocabulary SD</p>
+            </div>
+        </div>
+
+        <div class="credit-footer">by harisadzdzimari</div>
+    </div>
+
+    <div id="screen-math" class="screen hidden">
+        <h1 class="hero-title">OPERASI HITUNG</h1>
+        <div class="grid-container">
+            <div class="card" onclick="selectMathOp('add')"><i class="fa-solid fa-plus" style="color:#10b981;"></i><h3>TAMBAH</h3></div>
+            <div class="card" onclick="selectMathOp('sub')"><i class="fa-solid fa-minus" style="color:#ef4444;"></i><h3>KURANG</h3></div>
+            <div class="card" onclick="selectMathOp('mul')"><i class="fa-solid fa-xmark" style="color:#f59e0b;"></i><h3>KALI</h3></div>
+            <div class="card" onclick="selectMathOp('div')"><i class="fa-solid fa-divide" style="color:#3b82f6;"></i><h3>BAGI</h3></div>
+        </div>
+    </div>
+
+    <div id="screen-level" class="screen hidden">
+        <div class="hero-tag" id="level-title-label">MODE: ...</div>
+        <h1 class="hero-title">LEVEL</h1>
+        <div class="level-container">
+            <button class="level-btn btn-easy" onclick="setMathLevel('easy')"><i class="fa-regular fa-star"></i> Mudah</button>
+            <button class="level-btn btn-med" onclick="setMathLevel('medium')"><i class="fa-solid fa-star-half-stroke"></i> Sedang</button>
+            <button class="level-btn btn-hard" onclick="setMathLevel('hard')"><i class="fa-solid fa-fire"></i> Sulit</button>
+        </div>
+    </div>
+
+    <div id="screen-mode" class="screen hidden">
+        <div class="hero-tag" id="mode-subtitle-label">PELAJARAN TERPILIH</div>
+        <h1 class="hero-title">PILIH ARENA</h1>
+
+        <div class="grid-container">
+            <div class="card" onclick="startGame('pacu')">
+                <i class="fa-solid fa-rocket" style="color: #a855f7;"></i>
+                <h3>SPACE RACE</h3>
+                <p>Balapan Roket</p>
+            </div>
+            <div class="card" onclick="startGame('tambang')">
+                <i class="fa-solid fa-bolt" style="color: #eab308;"></i>
+                <h3>ENERGY WAR</h3>
+                <p>Tarik Tambang Laser</p>
+            </div>
+            <div class="card" onclick="startGame('battle')">
+                <i class="fa-solid fa-shield-halved" style="color: #ef4444;"></i>
+                <h3>HEX DEFENSE</h3>
+                <p>Battle Royale</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="game-interface">
+        <div class="navbar">
+            <div style="font-weight:bold; color:var(--accent);">QUIZ ARENA</div>
+            <button class="icon-btn" style="width:35px; height:35px;" onclick="quitGame()" title="Kembali"><i class="fa-solid fa-arrow-left"></i></button>
+        </div>
+
+        <div id="arena-pacu" class="arena-container">
+            <div class="finish-line"></div>
+            <div class="lane"><div class="racer" id="boat-0" style="color:var(--p1)"><i class="fa-solid fa-rocket"></i> P1</div></div>
+            <div class="lane"><div class="racer" id="boat-1" style="color:var(--p2)"><i class="fa-solid fa-rocket"></i> P2</div></div>
+            <div class="lane"><div class="racer" id="boat-2" style="color:var(--p3)"><i class="fa-solid fa-rocket"></i> P3</div></div>
+            <div class="lane"><div class="racer" id="boat-3" style="color:var(--p4)"><i class="fa-solid fa-rocket"></i> P4</div></div>
+        </div>
+
+        <div id="arena-tambang" class="arena-container">
+            <div class="team-badge tb-left">TIM BIRU</div>
+            <div class="team-badge tb-right">TIM MERAH</div>
+            <div class="laser-left" id="laser-l"></div>
+            <div class="laser-right" id="laser-r"></div>
+            <div class="clash-point" id="core-el"><i class="fa-solid fa-burst"></i></div>
+        </div>
+
+        <div id="arena-battle" class="arena-container">
+            <div class="hex-base" id="fort-0"><div class="hp-bar"><div class="hp-fill" id="hp-0" style="background:var(--p1)"></div></div><i class="fa-solid fa-chess-rook" style="font-size:3rem; color:var(--p1)"></i></div>
+            <div class="hex-base" id="fort-1"><div class="hp-bar"><div class="hp-fill" id="hp-1" style="background:var(--p2)"></div></div><i class="fa-solid fa-chess-queen" style="font-size:3rem; color:var(--p2)"></i></div>
+            <div class="hex-base" id="fort-2"><div class="hp-bar"><div class="hp-fill" id="hp-2" style="background:var(--p3)"></div></div><i class="fa-solid fa-chess-knight" style="font-size:3rem; color:var(--p3)"></i></div>
+            <div class="hex-base" id="fort-3"><div class="hp-bar"><div class="hp-fill" id="hp-3" style="background:var(--p4)"></div></div><i class="fa-solid fa-chess-bishop" style="font-size:3rem; color:var(--p4)"></i></div>
+        </div>
+
+        <div class="controls-wrapper">
+            <div class="player-grid" id="controls-grid"></div>
+        </div>
+    </div>
+
+    <div id="win-layer">
+        <h1 style="font-size:5rem; color:#f1c40f; margin-bottom:10px;"><i class="fa-solid fa-trophy"></i></h1>
+        <h2 id="winner-name" style="font-size:3rem; margin:0; color:white;">WINNER</h2>
+        <div style="display:flex; gap:20px; margin-top:30px;">
+             <button class="level-btn btn-med" style="text-align:center;" onclick="quitGame()">Main Lagi</button>
+             <button class="level-btn btn-easy" style="text-align:center;" onclick="goHome()">Menu Utama</button>
+        </div>
+    </div>
+
+    <script>
+        // --- DATABASE SOAL ---
+
+        // 1. INFORMATIKA
+        const databaseInformatika = [
+            { Pertanyaan: "Otak dari komputer disebut...", A: "Monitor", B: "CPU", C: "Mouse", D: "Keyboard", Jawaban: "CPU" },
+            { Pertanyaan: "Aplikasi pengolah kata adalah...", A: "Excel", B: "PowerPoint", C: "Word", D: "Paint", Jawaban: "Word" },
+            { Pertanyaan: "Shortcut untuk Salin (Copy) adalah...", A: "Ctrl+C", B: "Ctrl+V", C: "Ctrl+X", D: "Ctrl+Z", Jawaban: "Ctrl+C" },
+            { Pertanyaan: "Perangkat keras disebut juga...", A: "Software", B: "Brainware", C: "Hardware", D: "Malware", Jawaban: "Hardware" },
+            { Pertanyaan: "Langkah logis penyelesaian masalah disebut...", A: "Algoritma", B: "Logaritma", C: "Ritme", D: "Aljabar", Jawaban: "Algoritma" }
+        ];
+
+        // 2. BAHASA INDONESIA
+        const databaseBahasa = [
+            { Pertanyaan: "Sinonim (Persamaan kata) dari 'PINTAR' adalah...", A: "Bodoh", B: "Pandai", C: "Malas", D: "Lambat", Jawaban: "Pandai" },
+            { Pertanyaan: "Lawan kata (Antonim) dari 'PANAS' adalah...", A: "Dingin", B: "Hangat", C: "Terik", D: "Mendidih", Jawaban: "Dingin" },
+            { Pertanyaan: "Sinonim dari kata 'BESAR' adalah...", A: "Kecil", B: "Raya", C: "Sempit", D: "Mikro", Jawaban: "Raya" },
+            { Pertanyaan: "Antonim dari kata 'TINGGI' adalah...", A: "Panjang", B: "Rendah", C: "Luas", D: "Lebar", Jawaban: "Rendah" },
+            { Pertanyaan: "Persamaan kata dari 'HEWAN' adalah...", A: "Tumbuhan", B: "Manusia", C: "Binatang", D: "Benda", Jawaban: "Binatang" },
+            { Pertanyaan: "Lawan kata dari 'GELAP' adalah...", A: "Terang", B: "Suram", C: "Kelam", D: "Malam", Jawaban: "Terang" }
+        ];
+
+        // 3. BAHASA INGGRIS (BARU: VOCABULARY KELAS 1-3)
+        const databaseInggris = [
+            { Pertanyaan: "Bahasa Inggris dari 'MERAH' adalah...", A: "Blue", B: "Red", C: "Green", D: "Yellow", Jawaban: "Red" },
+            { Pertanyaan: "What is 'KUCING' in English?", A: "Dog", B: "Bird", C: "Cat", D: "Fish", Jawaban: "Cat" },
+            { Pertanyaan: "Bahasa Inggris dari angka 'SATU' adalah...", A: "One", B: "Two", C: "Three", D: "Four", Jawaban: "One" },
+            { Pertanyaan: "'BOOK' artinya adalah...", A: "Pensil", B: "Tas", C: "Buku", D: "Meja", Jawaban: "Buku" },
+            { Pertanyaan: "Bahasa Inggris dari 'IBU' adalah...", A: "Father", B: "Mother", C: "Sister", D: "Brother", Jawaban: "Mother" },
+            { Pertanyaan: "What is 'MATA' in English?", A: "Nose", B: "Ear", C: "Eye", D: "Mouth", Jawaban: "Eye" },
+            { Pertanyaan: "Bahasa Inggris dari 'APEL' adalah...", A: "Apple", B: "Banana", C: "Orange", D: "Grape", Jawaban: "Apple" },
+            { Pertanyaan: "'GOOD MORNING' artinya...", A: "Selamat Malam", B: "Selamat Siang", C: "Selamat Pagi", D: "Selamat Sore", Jawaban: "Selamat Pagi" }
+        ];
+
+        // GLOBAL STATE
+        let subject = '', mathOp = '', mathLevel = '', gameMode = ''; 
+        let isActive = false;
+        let playerQuestions = [[], [], [], []];
+        let playerQIdx = [0, 0, 0, 0];
+        let answered = [false, false, false, false]; 
+        let pos = [0,0,0,0], corePercent = 50, hp = [100,100,100,100];
+
+        // --- FUNCTIONS ---
+        function goHome() {
+            isActive = false; document.getElementById('win-layer').style.display = 'none';
+            goToScreen('screen-subject');
+        }
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(err => alert(`Error: ${err.message}`));
+            else if (document.exitFullscreen) document.exitFullscreen();
+        }
+
+        function goToScreen(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+            document.getElementById('game-interface').style.display = 'none';
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        function selectSubject(subj) {
+            subject = subj; 
+            playerQuestions = [[], [], [], []];
+            playerQIdx = [0, 0, 0, 0];
+
+            if (subj === 'matematika') {
+                goToScreen('screen-math');
+            } else {
+                // Pilih Database
+                let sourceDB;
+                let title;
+                if(subj === 'informatika') { sourceDB = databaseInformatika; title = "PELAJARAN: INFORMATIKA"; }
+                else if(subj === 'bahasa') { sourceDB = databaseBahasa; title = "PELAJARAN: B. INDONESIA"; }
+                else if(subj === 'inggris') { sourceDB = databaseInggris; title = "PELAJARAN: B. INGGRIS"; }
+
+                // Copy soal ke setiap pemain
+                for(let i=0; i<4; i++) {
+                    playerQuestions[i] = [...sourceDB]; 
+                }
+                document.getElementById('mode-subtitle-label').innerText = title;
+                goToScreen('screen-mode');
+            }
+        }
+
+        function selectMathOp(op) {
+            mathOp = op;
+            let label = op === 'add' ? "PENJUMLAHAN" : op === 'sub' ? "PENGURANGAN" : op === 'mul' ? "PERKALIAN" : "PEMBAGIAN";
+            document.getElementById('level-title-label').innerText = "MODE: " + label;
+            goToScreen('screen-level');
+        }
+
+        function setMathLevel(lvl) {
+            mathLevel = lvl;
+            for(let i=0; i<4; i++) playerQuestions[i] = generateMathQuestions(mathOp, mathLevel, 50);
+            goToScreen('screen-mode');
+        }
+
+        function quitGame() {
+            isActive = false; document.getElementById('win-layer').style.display = 'none';
+            goToScreen('screen-mode');
+        }
+
+        // --- GAMEPLAY ---
+        function startGame(mode) {
+            gameMode = mode;
+            document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+            document.getElementById('game-interface').style.display = 'flex';
+            
+            document.querySelectorAll('.arena-container').forEach(e => e.classList.remove('active'));
+            if(mode === 'pacu') { document.getElementById('arena-pacu').classList.add('active'); pos=[0,0,0,0]; updatePacu(); }
+            if(mode === 'tambang') { document.getElementById('arena-tambang').classList.add('active'); corePercent=50; updateTambang(); }
+            if(mode === 'battle') { document.getElementById('arena-battle').classList.add('active'); hp=[100,100,100,100]; updateBattle(); }
+
+            const grid = document.getElementById('controls-grid');
+            grid.innerHTML = '';
+            const colors = ['var(--p1)', 'var(--p2)', 'var(--p3)', 'var(--p4)'];
+            
+            // Acak soal untuk Non-MTK agar urutan beda tiap pemain
+            if(subject !== 'matematika') {
+                for(let i=0; i<4; i++) playerQuestions[i].sort(() => Math.random() - 0.5);
+            }
+
+            for(let i=0; i<4; i++) {
+                grid.innerHTML += `
+                <div class="player-col">
+                    <div class="p-badge" style="background:${colors[i]}"></div>
+                    <div class="local-question" id="q-text-${i}">Siap?</div>
+                    <div class="btn-group" id="btn-group-${i}">
+                        <button class="btn-opt" onclick="ans(${i}, 'A')">A</button>
+                        <button class="btn-opt" onclick="ans(${i}, 'B')">B</button>
+                        <button class="btn-opt" onclick="ans(${i}, 'C')">C</button>
+                        <button class="btn-opt" onclick="ans(${i}, 'D')">D</button>
+                    </div>
+                    <div class="feedback-mini" id="feedback-${i}"></div>
+                </div>`;
+            }
+
+            isActive = true; 
+            for(let i=0; i<4; i++) loadQuestionForPlayer(i);
+        }
+
+        function loadQuestionForPlayer(pIdx) {
+            if(!isActive) return;
+
+            if(gameMode === 'battle' && hp[pIdx] <= 0) {
+                 document.getElementById(`q-text-${pIdx}`).innerText = "ELIMINATED";
+                 disablePlayerButtons(pIdx);
+                 return;
+            }
+
+            let currentQList = playerQuestions[pIdx];
+            let currentIdx = playerQIdx[pIdx];
+
+            if(currentIdx >= currentQList.length) {
+                currentQList.sort(() => Math.random() - 0.5);
+                playerQIdx[pIdx] = 0;
+                currentIdx = 0;
+            }
+
+            let q = currentQList[currentIdx];
+            document.getElementById(`q-text-${pIdx}`).innerText = q.Pertanyaan;
+
+            const btnGroup = document.getElementById(`btn-group-${pIdx}`);
+            const feedbackDiv = document.getElementById(`feedback-${pIdx}`);
+            btnGroup.style.display = 'flex';
+            feedbackDiv.style.display = 'none';
+            
+            const btns = btnGroup.querySelectorAll('button');
+            btns.forEach(b => b.disabled = false);
+            btns[0].innerText = q.A; btns[1].innerText = q.B;
+            btns[2].innerText = q.C; btns[3].innerText = q.D;
+        }
+
+        function disablePlayerButtons(pIdx) {
+            const btns = document.getElementById(`btn-group-${pIdx}`).querySelectorAll('button');
+            btns.forEach(b => { b.disabled = true; b.innerText = "-"; });
+        }
+
+        function ans(pIdx, choice) {
+            if(!isActive || answered[pIdx]) return;
+            const btnGroup = document.getElementById(`btn-group-${pIdx}`);
+            const feedbackDiv = document.getElementById(`feedback-${pIdx}`);
+            
+            let currentIdx = playerQIdx[pIdx];
+            let q = playerQuestions[pIdx][currentIdx];
+            let correct = (q[choice] && q.Jawaban && q[choice].toString().trim() === q.Jawaban.toString().trim());
+
+            btnGroup.style.display = 'none';
+            feedbackDiv.style.display = 'flex';
+
+            if(correct) feedbackDiv.innerHTML = `<div class="mini-emoji">🤩</div><div class="mini-text" style="color:#2ed573">BENAR</div>`;
+            else feedbackDiv.innerHTML = `<div class="mini-emoji">😭</div><div class="mini-text" style="color:#ff4757">SALAH</div>`;
+
+            processGameLogic(pIdx, correct);
+            setTimeout(() => { playerQIdx[pIdx]++; loadQuestionForPlayer(pIdx); }, 1000); 
+        }
+
+        function processGameLogic(pIdx, correct) {
+            if(gameMode === 'pacu') {
+                if(correct) { pos[pIdx] += 15; if(pos[pIdx] > 85) win(`PLAYER ${pIdx+1}`); }
+                updatePacu();
+            } else if(gameMode === 'tambang') {
+                if(correct) {
+                    let pull = 8; 
+                    if(pIdx <= 1) corePercent -= pull; else corePercent += pull;
+                    if(corePercent < 10) win("TIM BIRU"); if(corePercent > 90) win("TIM MERAH");
+                }
+                updateTambang();
+            } else if(gameMode === 'battle') {
+                if(correct) { 
+                    let targets = [0,1,2,3].filter(x => x !== pIdx && hp[x] > 0);
+                    if(targets.length > 0) hp[targets[Math.floor(Math.random() * targets.length)]] -= 15;
+                } else { hp[pIdx] -= 20; }
+                updateBattle();
+                checkBattleWin();
+            }
+        }
+
+        function checkBattleWin() {
+            let alive = hp.filter(h => h > 0).length;
+            if(alive <= 1) {
+                let w = hp.findIndex(h => h > 0);
+                setTimeout(() => win(w === -1 ? "DRAW" : `PLAYER ${w+1}`), 500);
+            }
+        }
+
+        function updatePacu() { for(let i=0; i<4; i++) document.getElementById(`boat-${i}`).style.left = pos[i] + '%'; }
+        function updateTambang() { 
+            let p = Math.max(0, Math.min(100, corePercent));
+            document.getElementById('core-el').style.left = p + '%';
+            document.getElementById('laser-l').style.width = p + '%';
+            document.getElementById('laser-r').style.width = (100-p) + '%';
+        }
+        function updateBattle() {
+            for(let i=0; i<4; i++) {
+                if(hp[i]<0) hp[i]=0;
+                document.getElementById(`hp-${i}`).style.width = hp[i]+'%';
+                if(hp[i]<=0) document.getElementById(`fort-${i}`).classList.add('eliminated');
+            }
+        }
+        function win(name) {
+            isActive = false;
+            document.getElementById('win-layer').style.display = 'flex';
+            document.getElementById('winner-name').innerText = name;
+        }
+
+        function generateMathQuestions(type, level, count) {
+            let qArr = [];
+            for(let i=0; i<count; i++) {
+                let n1, n2, ans, sign;
+                if(type === 'add') {
+                    if(level==='easy') { n1 = r(1,9); n2 = r(1,9); } else if(level==='medium') { n1 = r(10,50); n2 = r(1,20); } else { n1 = r(50,99); n2 = r(10,99); }
+                    ans = n1 + n2; sign = "+";
+                } else if (type === 'sub') {
+                    if(level==='easy') { n1 = r(5,9); n2 = r(1,n1); } else if(level==='medium') { n1 = r(20,50); n2 = r(1,20); } else { n1 = r(50,99); n2 = r(10, n1-1); }
+                    ans = n1 - n2; sign = "-";
+                } else if (type === 'mul') {
+                    if(level==='easy') { n1 = r(1,5); n2 = r(1,5); } else if(level==='medium') { n1 = r(2,9); n2 = r(2,9); } else { n1 = r(10,20); n2 = r(2,9); }
+                    ans = n1 * n2; sign = "x";
+                } else if (type === 'div') {
+                    if(level==='easy') { n2 = r(1,5); ans = r(1,5); } else if(level==='medium') { n2 = r(2,9); ans = r(2,10); } else { n2 = r(5,15); ans = r(5,15); }
+                    n1 = n2 * ans; sign = ":";
+                }
+                let opts = [ans];
+                while(opts.length < 4) {
+                    let fake = ans + r(level==='easy'? -3: -10, level==='easy'? 3: 10);
+                    if(fake >= 0 && !opts.includes(fake) && fake !== ans) opts.push(fake);
+                }
+                opts.sort(() => Math.random() - 0.5);
+                qArr.push({ Pertanyaan: `${n1} ${sign} ${n2} = ?`, A: opts[0], B: opts[1], C: opts[2], D: opts[3], Jawaban: ans.toString() });
+            }
+            return qArr;
+        }
+        function r(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+    </script>
+</body>
+</html>
